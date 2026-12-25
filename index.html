@@ -92,18 +92,18 @@ body.creator{--bg:#f1f5fa;--paper:#fff;--text:#24364e;--muted:#52657c;--brand:#3
 .creator .sampleMark,.creator .tag:not(.red):not(.amber):not(.green):not(.verifiedList .tag){color:#50647d;background:#edf1f6;border-color:#d7e1ee}
 </style></head><body><header class="mast"><div class="shell row spread"><div class="row"><span class="mark">MyyShop</span><strong>定向商单协作台</strong></div>
 <nav aria-label="运营工作台"><button data-side="ad" id="adSide">定向需求处理</button><button data-side="creator" id="creatorSide">网红运营</button></nav>
-<div class="row"><span class="tag">离线评审 · 仅示例</span><button hidden id="agentConnect">Data Agent · 待授权</button></div></div></header>
+<div class="row"><span class="tag">技术评审版</span></div></div></header>
 <main class="shell">
 <div class="hero row spread"><div><h1 id="pageTitle" data-pin="page.title"></h1><p class="quiet" id="subtitle"></p></div><div class="row"><button id="trash" hidden>已删除</button><button id="new" data-pin="page.new">＋ 发起需求</button></div></div>
 <div id="counters" class="counters" aria-label="工作进度"></div>
 <div class="row spread tools"><div class="row"><h2 id="listTitle"></h2><span class="quiet" id="count"></span></div><div class="row"><input type="search" id="search" aria-label="搜索需求" placeholder="搜索达人、跟进人或编号"><select id="filter" aria-label="处理状态"></select><select id="categoryFilter" aria-label="品类要求"><option value="all">全部品类要求</option><option value="A">A 必须垂直品类商单</option><option value="B">B 可接受调剂</option><option value="unspecified">未指定</option></select><button id="reset">清除筛选</button></div></div>
-<p id="scanInfo" class="quiet" style="margin:0 0 12px" hidden></p><div id="workspace" class="layout"><aside id="list" class="card"></aside><section id="detail" class="detail" aria-label="需求详情"></section></div>
-<footer class="foot quiet micro"><p>v0.5.7 · 本机切换工作视图，未接入公司身份验证。离线评审版不连接飞书或 Data Agent。可在下方添加页面批注并导出反馈。</p><details><summary>页面批注</summary>
+<p id="scanInfo" class="quiet" style="margin:0 0 12px">请使用虚构信息。填写内容仅保存在当前浏览器，评审版不连接飞书或 Data Agent，Offer ID 可手动回填。</p><div id="workspace" class="layout"><aside id="list" class="card"></aside><section id="detail" class="detail" aria-label="需求详情"></section></div>
+<footer class="foot quiet micro"><p>v0.5.9 · 本机切换工作视图，未接入公司身份验证。离线评审版不连接飞书或 Data Agent。可在下方添加页面批注并导出反馈。</p><details><summary>页面批注</summary>
 <div class="feedback"><button id="pinBtn" aria-pressed="false">点选批注</button><span id="pinHelp" class="quiet"></span><button id="notesBtn">查看批注</button></div></details></footer></main>
 <dialog id="dialog" aria-labelledby="dialogTitle"></dialog><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), VERSION='v0.5.7', KEY='myyshop-review-057';
+const $=id=>document.getElementById(id), VERSION='v0.5.9', KEY='myyshop-review-057';
 const roleNames={ad:'广告主运营',creator:'网红运营',member:'群成员'};
 
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -112,7 +112,7 @@ let state;try{state=JSON.parse(localStorage.getItem(KEY))||clean()}catch{state=c
 let role='ad', selected='', pinMode=false, toastTimer, formSubmit=null, dialogSeq=0, viewMode='all';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{return false}};
 function toast(s){$('toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2800)}
-function store(s,r){if(r?.sample){toast('示例 · '+s);return}linkBusiness();queueMicrotask(syncAll);toast(save()?s:s+'（本地存储不可用，刷新不会保留）')}
+function store(s,r){if(r?.sample){toast('示例 · '+s);return}toast(save()?s:s+'（本地存储不可用，刷新不会保留）')}
 const waiting=o=>o.offer&&!['yes','no'].includes(o.decision);
 const status=r=>r.rejected?'rejected':!r.orders.length?'noorder':r.orders.some(o=>!o.offer)?'pending':r.orders.some(waiting)?'confirm':'done';
 const record=id=>fixtures.find(r=>r.id===id)||state.records.find(r=>r.id===id);
@@ -281,7 +281,7 @@ function detail(r){
  const actions=r.rejected?'':`<div class="row" style="margin-top:16px"><button class="main" data-act="order" ${pin('orders.add')}>＋ ${r.orders.length?'追加商单':'填写商单'}</button></div>`;
  return `<div class="stack"><article class="card pad">${heading(r)}${info(r)}${actions}</article>${r.orders.length?orders:''}${analysisCard(r)}${!r.orders.length&&!r.rejected?orders:''}</div>`
  }
- return `<div class="stack"><article class="card pad">${heading(r)}${!r.rejected?`<div class="next">${r.orders.some(o=>!o.offer)?'等待达人自主申请，系统检测到有效申请后回填 Offer ID，也可人工回填。':!r.orders.length?'已提交，等待广告主运营匹配商单。':r.orders.some(waiting)?'Offer 已回传，等待广告主确认合作。':'查看各笔结果，跟进已确认商单的履约。'}</div>`:''}<div class="row spread" style="margin-top:10px"><span>跟进人 · ${esc(r.followOwner||'未填写')}</span>${edit}</div><p class="quiet">${esc(r.email||'未填写邮箱')}　${r.sample?'示例主页':r.tk?safeLink(r.tk,'查看主页 ↗'):''}</p></article>${r.orders.length?orders:''}<article class="card pad"><h3>需求资料</h3>${info(r)}</article>${analysisCard(r)}</div>`
+ return `<div class="stack"><article class="card pad">${heading(r)}${!r.rejected?`<div class="next">${r.orders.some(o=>!o.offer)?'等待达人申请商单，可手动回填 Offer ID。':!r.orders.length?'已提交，等待广告主运营匹配商单。':r.orders.some(waiting)?'Offer 已回传，等待广告主确认合作。':'查看各笔结果，跟进已确认商单的履约。'}</div>`:''}<div class="row spread" style="margin-top:10px"><span>跟进人 · ${esc(r.followOwner||'未填写')}</span>${edit}</div><p class="quiet">${esc(r.email||'未填写邮箱')}　${r.sample?'示例主页':r.tk?safeLink(r.tk,'查看主页 ↗'):''}</p></article>${r.orders.length?orders:''}<article class="card pad"><h3>需求资料</h3>${info(r)}</article>${analysisCard(r)}</div>`
 }
 
 function contactForm(r,id){
@@ -295,7 +295,7 @@ function contactForm(r,id){
 function orderPanel(r){
 const priority=o=>Number(role==='ad'?!!waiting(o):!o.offer);
 return `<article class="card pad"><div class="row spread"><h3 ${pin('orders.heading')}>关联商单 <span class="quiet">${r.orders.length} 笔</span></h3></div>
-${r.orders.length?[...r.orders].sort((a,b)=>priority(b)-priority(a)).map(o=>`<div class="order"><div class="row spread"><strong ${pin('order.id',o.id)}>${sampleMark(r)}${esc(o.id)}</strong><span class="tag ${o.offer&&o.decision==='yes'?'green':'amber'}">${!o.offer?('等待达人申请商单'):waiting(o)?'待广告主确认合作':o.decision==='yes'?'待达人履约':'商单未通过'}</span></div><dl class="pairs"><div ${pin('order.url',o.id)}><dt>商单链接</dt><dd>${safeLink(o.url,'打开商单 ↗')}</dd></div><div ${pin('order.owner',o.id)}><dt>商单跟进人</dt><dd>${esc(o.orderOwner||'未记录')}</dd></div><div ${pin('order.price',o.id)}><dt>商单价格</dt><dd>${esc(o.price)} ${esc(o.currency)}</dd></div><div ${pin('order.offer',o.id)}><dt>Offer ID</dt><dd>${esc(o.offer||'—')}</dd></div><div><dt>定向邀请网红</dt><dd>${esc(o.inviteStatus||'未记录')}</dd></div>${o.orderNote?`<div style="grid-column:1/-1"><dt>商单备注</dt><dd class="orderNote">${esc(o.orderNote)}</dd></div>`:''}</dl>${scanNote(r,o)}${o.contactedAt?`<p class="quiet">已联系达人 · ${esc(o.contactedAt)}</p>`:''}${role==='creator'&&!o.offer&&!o.contactedAt?`<button data-act="contact" data-order="${esc(o.id)}">标记已联系</button> `:''}${o.decisionAt?'<p class="quiet">广告主运营登记于 '+esc(o.decisionAt)+' · '+esc(o.reason||'')+'</p>':''}${role==='ad'&&o.offer?`<button data-act="decision" data-order="${esc(o.id)}">${waiting(o)?'登记广告主结果':'更正结果'}</button>`:''}${role==='creator'?`<button style="margin-top:7px" data-act="offer" data-order="${esc(o.id)}" ${pin('order.offer.action')}>${o.offer?'更正 Offer ID':'人工回填 Offer ID'}</button>`:''}</div>`).join(''):'<div class="quiet" style="margin-top:8px">还未关联商单。填写后，系统将按达人和商单 ID 检测申请进度。</div>'}</article>`}
+${r.orders.length?[...r.orders].sort((a,b)=>priority(b)-priority(a)).map(o=>`<div class="order"><div class="row spread"><strong ${pin('order.id',o.id)}>${sampleMark(r)}${esc(o.id)}</strong><span class="tag ${o.offer&&o.decision==='yes'?'green':'amber'}">${!o.offer?('等待达人申请商单'):waiting(o)?'待广告主确认合作':o.decision==='yes'?'待达人履约':'商单未通过'}</span></div><dl class="pairs"><div ${pin('order.url',o.id)}><dt>商单链接</dt><dd>${safeLink(o.url,'打开商单 ↗')}</dd></div><div ${pin('order.owner',o.id)}><dt>商单跟进人</dt><dd>${esc(o.orderOwner||'未记录')}</dd></div><div ${pin('order.price',o.id)}><dt>商单价格</dt><dd>${esc(o.price)} ${esc(o.currency)}</dd></div><div ${pin('order.offer',o.id)}><dt>Offer ID</dt><dd>${esc(o.offer||'—')}</dd></div><div><dt>定向邀请网红</dt><dd>${esc(o.inviteStatus||'未记录')}</dd></div>${o.orderNote?`<div style="grid-column:1/-1"><dt>商单备注</dt><dd class="orderNote">${esc(o.orderNote)}</dd></div>`:''}</dl>${scanNote(r,o)}${o.contactedAt?`<p class="quiet">已联系达人 · ${esc(o.contactedAt)}</p>`:''}${role==='creator'&&!o.offer&&!o.contactedAt?`<button data-act="contact" data-order="${esc(o.id)}">标记已联系</button> `:''}${o.decisionAt?'<p class="quiet">广告主运营登记于 '+esc(o.decisionAt)+' · '+esc(o.reason||'')+'</p>':''}${role==='ad'&&o.offer?`<button data-act="decision" data-order="${esc(o.id)}">${waiting(o)?'登记广告主结果':'更正结果'}</button>`:''}${role==='creator'?`<button style="margin-top:7px" data-act="offer" data-order="${esc(o.id)}" ${pin('order.offer.action')}>${o.offer?'更正 Offer ID':'人工回填 Offer ID'}</button>`:''}</div>`).join(''):'<div class="quiet" style="margin-top:8px">还未关联商单。填写后，可在网红运营端手动回填 Offer ID。</div>'}</article>`}
 function pinTargets(){document.body.classList.toggle('annotate',pinMode);$('pinBtn').setAttribute('aria-pressed',String(pinMode));$('pinBtn').textContent=pinMode?'退出批注':'点选批注';$('pinHelp').textContent=pinMode?'点选高亮区块，输入改动建议。':'可点选控件定位，复制或导出反馈。';document.querySelectorAll('[data-pin]:not(button):not(a)').forEach(n=>{if(pinMode)n.setAttribute('tabindex','0');else n.removeAttribute('tabindex')});}
 function show(title,body,submit=null,label='保存'){const d=$('dialog');if(d.open)d.close();dialogSeq++;formSubmit=submit;d.innerHTML=`<h2 id="dialogTitle">${esc(title)}</h2>${submit?`<form id="dialogForm">${body}<div class="err" id="err" role="alert"></div><div class="row actions"><button type="button" data-close>取消</button><button class="main" type="submit">${esc(label)}</button></div></form>`:`${body}<div class="row actions"><button type="button" data-close>关闭</button></div>`}`;d.showModal();}
 function fld(label,key,type='text',value='',required=true,max=200,placeholder=''){return `<label>${esc(label)}<input type="${esc(type)}" name="${esc(key)}" maxlength="${max}" value="${esc(value)}" placeholder="${esc(placeholder)}" ${required?'required':''}></label>`}
@@ -305,170 +305,10 @@ function payload(r){
  const p=r.analysis?.creatorId===r.creator?r.analysis.profile:null;
  return {key:r.syncKey,id:r.id,deletedAt:r.deletedAt,date:r.createdDate||'',by:r.by,creator:r.creator,name:r.name,country:r.country,rejected:r.rejected,history:r.history?.map(h=>h.undoneAt?{...h,note:[h.note,'已撤销拒绝 · '+h.undoneAt].filter(Boolean).join(' · ')}:h),email:r.email,tk:r.tk,need:r.need,categoryRequirement:r.categoryRequirement,followOwner:r.ownerManaged?r.followOwner:undefined,expectedPrice:r.priceManaged?r.expectedPrice:undefined,expectedCurrency:r.expectedCurrency,conflict:false,tier:[p?.trafficTier,p?.commerceTier].filter(Boolean).join(' / '),orders:r.orders.map(({id,url,orderOwner,inviteStatus,orderNote,price,currency,offer,previousOffer,contactedAt,decision,decisionAt,reason})=>({id,url,orderOwner,inviteStatus,orderNote,price,currency,offer,previousOffer,contactedAt,decision,decisionAt,reason}))}
 }
-function syncLabel(r){
- if(r.sample)return '仅本页有效 · 不同步';
- if(!liveHost)return '离线预览';if(!r.syncKey)return '<span class="quiet micro">演示或测试记录 · 不同步</span>';
- const msg=failed.get(r.syncKey);
- return msg?`<button data-act="retry" title="${esc(msg)}">同步失败 · 重试</button> <small>${esc(msg)}</small>`:`<span class="quiet micro">${inFlight.has(r.syncKey)?'飞书同步中…':r.syncRows?'飞书已同步 · 第 '+esc(r.syncRows.join('、'))+' 行':'待同步'}</span>`
-}
-function displaySync(r){const el=$('syncState');if(el&&r.id===selected)el.innerHTML=syncLabel(r)}
-function linkBusiness(){
- if(!liveHost)return;
- const priorTests=state.records.some(x=>x.id==='REQ-1004'&&x.need==='本机测试 · 核对画像类目');
- let added=false;
- for(const r of state.records){
-  if(r.syncKey||r.sample||!validCreator(r.creator)||r.syncExcluded)continue;
-
-  const oldKey='d0'+r.id.slice(4).padStart(10,'0')+r.creator.padStart(20,'0');
-  r.syncKey=!r.createdDate&&oldKey.length===32?oldKey:crypto.randomUUID().replaceAll('-','');added=true;
- }
- if(added)save()
-}
-async function pushRecord(r,force=false){
- const key=r.syncKey;
- if(!liveHost||!key||inFlight.has(key)||record(r.id)!==r)return;
- const body=JSON.stringify(payload(r));
- if(!force&&synced.get(key)===body)return;
- inFlight.add(key);failed.delete(key);displaySync(r);
- try{
-  const res=await fetch('/api/feishu',{method:'POST',headers:{'Content-Type':'application/json','X-Profile-Task':'1'},body,signal:AbortSignal.timeout(180000)});
-  const info=await res.json();
-  if(!res.ok||!Array.isArray(info.rows))throw Error(info.error||'请刷新协作台');
-  if(record(r.id)===r&&JSON.stringify(payload(r))===body){
-   let updated=false;
-   for(const x of info.offers||[]){
-    const o=r.orders.find(o=>o.id===x.id);
-    if(o&&!o.offer&&x.offer){o.offer=x.offer;updated=true}
-    if(o&&o.offer===x.offer&&o.previousOffer!==undefined){delete o.previousOffer;updated=true}
-   }
-   if(updated){save();render()}
-  }
-  synced.set(key,body);
-  if(record(r.id)===r&&JSON.stringify(payload(r))===body&&JSON.stringify(r.syncRows)!==JSON.stringify(info.rows)){r.syncRows=info.rows;save()}
- }catch(e){failed.set(key,e.name==='Error'?e.message:'本机已保存，稍后自动重试')}
- finally{inFlight.delete(key);const fresh=record(r.id);if(fresh){displaySync(fresh);if(JSON.stringify(payload(fresh))!==body)pushRecord(fresh)}}
-}
-async function syncAll(){if(!liveHost)return;linkBusiness();for(const r of state.records)if(r.syncKey)await pushRecord(r)}
-
 const liveHost=false;
-const norm=x=>String(x||'').trim().replace(/^@/,'').toLowerCase();
-let agentReady=false;
-function agentStatus(ok){
- agentReady=ok;
- $('agentConnect').textContent=ok?'Data Agent · 已连接':'Data Agent · 待授权';
-}
-async function agentRequest(action,access){
- const resp=await fetch('/api/agent',{method:'POST',headers:{'X-Profile-Task':'1','Content-Type':'application/json'},body:JSON.stringify({action,access})});
- const data=await resp.json();
- if(!resp.ok)throw Error(data.error||'未能连接 Data Agent');
- agentStatus(data.connected)
-}
-if(liveHost){
- $('agentConnect').hidden=false;
- agentRequest('status').catch(()=>$('agentConnect').textContent='Data Agent · 服务不可用');
- $('agentConnect').onclick=()=>{
-  const ready=agentReady;
-  show('Data Agent 授权',ready?'<p>断开后停止领取新查询，并清除本机服务内存中的授权。</p>':'<p>仅供已获公司授权的用户使用。连接后自动处理待查询的站内达人 ID。凭据仅保存在本机服务内存中，重启或过期后需重新授权。</p><label>Data Agent 访问令牌<input type="password" autocomplete="off" name="access" required maxlength="16384"></label><p class="quiet">请勿填写登录密码。也可由已授权的 DHwork 任务分别领取画像和 Offer 检测请求。</p>',form=>{
-   const seq=dialogSeq,btn=$('dialogForm').querySelector('[type=submit]');
-   btn.disabled=true;btn.textContent='处理中…';
-   const field=$('dialogForm').elements.access;
-   if(field)field.value='';
-   agentRequest(ready?'disconnect':'connect',form.get('access')).then(()=>{
-    if(seq===dialogSeq)$('dialog').close();
-    if(agentReady)for(const r of state.records){
-     if(!demo(r)&&!r.deletedAt&&!r.rejected&&validCreator(r.creator)&&!busy(r)&&(!r.analysis||r.lookup?.state==='error'||r.analysis.origin==='local-mcp'))queryLive(r)
-    }
-    refreshOffers();render();toast(agentReady?'已连接 Data Agent':'已断开连接')
-   }).catch(e=>{if(seq===dialogSeq){btn.disabled=false;btn.textContent='重试';$('err').textContent=e.message}});
-   return '正在验证连接…'
-  },ready?'断开连接':'验证并连接')
- };
-}
-let offerReport={};
-function scanItem(r,o){
- const x=offerReport.entries?.['DX-'+r.syncKey+'-'+(r.orders.indexOf(o)+1)];
- return x&&r.creator===x.creator&&o.id===x.order?x:null
-}
-function scanNote(r,o){
- if(demo(r))return '';
- const x=scanItem(r,o);
- if(o.offer&&x?.offer!==o.offer)return '';
- const status=x?.status||(offerReport.failed?'检测失败':offerReport.status==='检测中'?'检测中':'等待定时检测');
- const note=status+(offerReport.time&&(x||offerReport.failed)?' · '+offerReport.time:'');
- return `<p style="margin:6px 0"><span class="tag ${status==='检测失败'?'red':status==='相关达人已经申请'?'green':''}">${esc(note)}</span></p>`
-}
-async function refreshOffers(){
- const el=$('scanInfo');
- el.hidden=false;
- try{
-  const res=await fetch('/api/offers',{method:'POST',headers:{'X-Profile-Task':'1'},signal:AbortSignal.timeout(8000)});
-  if(!res.ok)throw Error();
-  const info=await res.json();
-  const changed=JSON.stringify(info)!==JSON.stringify(offerReport);
-  offerReport=info;agentStatus(info.connected);
-  el.textContent='Offer 自动检测 · 北京时间每天 08:30、17:00　'+(info.time?info.time+' '+info.status:'等待定时检测')+(info.needsAuth?' · 等待 DHwork 领取或 Data Agent 授权':info.via?' · '+info.via:'');
-  let filled=false;
-  for(const r of state.records){
-   if(!r.syncKey||demo(r)||r.deletedAt||r.rejected)continue;
-   for(const o of r.orders){
-    const x=scanItem(r,o);
-    if(!o.offer&&x?.offer&&x.status==='相关达人已经申请'&&!state.records.some(a=>a.orders.some(y=>y.offer===x.offer))){
-     o.offer=x.offer;filled=true
-    }
-   }
-  }
-  if(filled)save();
-  if(changed||filled)render()
- }catch{el.textContent='Offer 检测失败 · 本机服务暂不可用';offerReport={failed:true};render()}
-}
+function syncLabel(r){return r.sample?'仅本页有效 · 不同步':'仅此浏览器可见'}
+function scanNote(){return ''}
 function busy(r){return ['running','queued'].includes(r.lookup?.state)}
-async function queryLive(r,resume=false){
- if(!liveHost||demo(r)||!validCreator(r.creator)||(!resume&&busy(r)))return;
- const id=r.creator,job=resume?r.lookup:{state:'queued',start:Date.now()};
- if(!resume){r.lookup=job;save();render()}
- if(!r.analysis)fetch('/api/profile/'+id,{cache:'no-store'}).then(resp=>resp.ok?resp.json():null).then(x=>{
-  if(!x||r.lookup!==job||r.analysis||record(r.id)!==r||r.creator!==id||!Number.isFinite(Date.parse(x.savedAt)))return;
-  const a=normalizeAnalysis(JSON.stringify(x.result),id);
-  if(a.status==='ok'){r.analysis={...a,origin:'local-mcp',snapshotSavedAt:x.savedAt};save();render()}
- }).catch(()=>{});
- const current=()=>r.lookup===job&&r.creator===id&&record(r.id)===r;
- async function tick(){
-  if(!current())return;
-  try{
-   if(!job.key&&Date.now()-job.start>1800000)job.start=Date.now();
-   const response=await fetch('/api/'+(job.key?'progress/'+job.key:'query/'+id),{method:'POST',headers:{'X-Profile-Task':'1'},signal:AbortSignal.timeout(10000)});
-   if(response.status===404&&job.key&&resume&&current()){delete r.lookup;return queryLive(r)}
-   if(!response.ok)throw Error(response.status===429?'查询队列已满，请稍后重试。':'查询服务未就绪或任务已过期，请重试。');
-   const j=await response.json();if(!current())return;
-   if(typeof j.connected==='boolean')agentStatus(j.connected);
-   if(j.state==='error')throw Error(j.message||'查询失败');
-   if(j.creatorId!==id||!j.job||(job.key&&j.job!==job.key))throw Error('查询记录不一致，请重新查询。');
-   if(j.state!=='done'&&Date.now()-job.start>1800000){
-    if(resume&&j.state==='queued'){delete r.lookup;return queryLive(r)}
-    throw Error('查询超时，请检查 Data Agent 授权或 DHwork 画像任务。')
-   }
-   const delayed=j.state==='queued'&&Date.now()-job.start>60000;
-   const changed=job.connected!==j.connected||job.state!==j.state||!job.key||job.delayed!==delayed;
-   job.connected=j.connected;job.delayed=delayed;job.failures=0;
-   job.key=j.job;job.state=j.state;
-   if(j.state==='done'){
-    const a=normalizeAnalysis(JSON.stringify(j.result),id);a.origin='live';a.importedAt=new Date(j.finished*1000).toISOString();
-    r.analysis=a;delete r.lookup;
-    if(a.profile){
-     const p=a.profile;
-     if(!r.name){r.name=p.name||p.tiktokHandle;r.autoName=r.name;}
-     if(!r.tk)r.autoTk=r.tk=p.tiktokUrl||(/^[\w.]+$/.test(norm(p.tiktokHandle))?'https://www.tiktok.com/@'+norm(p.tiktokHandle):'');
-    }
-    save();queueMicrotask(syncAll);render();return;
-   }
-   if(changed){save();render()}
-   setTimeout(tick,3500);
-  }catch(e){if(!current())return;if((e.name==='TypeError'||e.name==='TimeoutError')&&(job.failures=(job.failures||0)+1)<=3){setTimeout(tick,5000*job.failures);return}
-  job.state='error';job.message=e.name==='TypeError'?'连接中断，请检查本机服务并重试。':e.message;save();render()}
- }
- await tick();
-}
-
 const priceUnits=['USD','CNY','EUR','GBP'];
 const priceRanges=['0–30', '30–50', '50–80', '80–100', '100–120', '120–150'];
 const wantedPrice=r=>r.expectedPrice?esc(r.expectedPrice)+' '+esc(r.expectedCurrency||'USD'):'未填写';
@@ -513,7 +353,7 @@ function requestForm(r=null){
   }
   const target=r||record(selected);
   resetView();selected=target.id;
-  store(liveHost?'需求已保存':message,target);render();if(!demo(target)&&!target.analysis&&!busy(target))queryLive(target);
+  store(liveHost?'需求已保存':message,target);render();
  },r?'保存修改':'提交需求');
 }
 const profileStatuses={ok:'已匹配',not_found:'查无画像',multiple:'多条匹配 · 待核',not_bound:'未绑定 TikTok',denied:'无查询权限',error:'查询失败'};
@@ -524,7 +364,7 @@ const tags=(a,css='')=>a.length?a.map(x=>`<span class="tag ${css}">${esc(x)}</sp
 function analysisCard(r){
  const a=r.analysis?.creatorId===r.creator?r.analysis:null, p=a?.profile;
  
- const headline=busy(r)?(r.lookup.state==='queued'&&!demo(r)&&!agentReady?'待授权':'查询中'):r.lookup?.state==='error'?'查询失败':a?`${profileStatuses[a.status]} · ${r.sample?'示例':a.origin==='live'?'Data Agent 新查':a.origin==='local-mcp'?'历史快照':'手动导入'}`:'暂无画像';
+ const headline=busy(r)?('查询中'):r.lookup?.state==='error'?'查询失败':a?`${profileStatuses[a.status]} · ${r.sample?'示例':a.origin==='live'?'Data Agent 新查':a.origin==='local-mcp'?'历史快照':'手动导入'}`:'暂无画像';
  const metrics=(followers,views,tiers)=>`<div class="metrics"><div class="metric" ${pin('analysis.followers')}><small>粉丝数</small><b>${followers}</b></div><div class="metric" ${pin('analysis.average')}><small>近 28 天均播（次/条）</small><b>${views}</b></div><div class="metric" ${pin('analysis.tiers')}><small>流量 / 带货等级</small><b>${tiers}</b></div></div>`;
  let body='';
  const verified=p?.verifiedCategories||[];
@@ -542,77 +382,15 @@ function analysisCard(r){
  }else{
   body=`${metrics('—','—','— / —')}`;
   if(a)body+=`<div class="flow">${esc(a.message||profileStatuses[a.status])}。不使用零值或示例数据补齐。</div>`;
-  else body+='<p class="quiet">查询仅提交站内达人 ID，不发送邮箱、主页或备注。</p>';
+  else body+='<p class="quiet">评审版仅展示示例画像，仍可填写商单。</p>';
  }
- return `<article class="card pad"><div class="row spread headline"><h3 ${pin('analysis.heading')}>达人分析</h3><span class="tag ${p?'green':'amber'}" ${pin('analysis.state')}>${headline}</span></div>${r.lookup?.state==='error'?`<p class="redbox">${esc(r.lookup.message)}</p>`:!demo(r)&&r.lookup?.state==='queued'&&!agentReady?'<p class="flow">可在页顶连接 Data Agent，或等待 DHwork 领取任务。仍可填写商单。</p>':''}${categoryBox}${body}
+ return `<article class="card pad"><div class="row spread headline"><h3 ${pin('analysis.heading')}>达人分析</h3><span class="tag ${p?'green':'amber'}" ${pin('analysis.state')}>${headline}</span></div>${r.lookup?.state==='error'?`<p class="redbox">${esc(r.lookup.message)}</p>`:''}${categoryBox}${body}
  ${a&&!r.sample?`<p class="quiet micro" style="margin-top:8px">数仓画像。${a.origin==='local-mcp'&&a.snapshotSavedAt?`本机快照保存于 ${esc(new Date(a.snapshotSavedAt).toLocaleString('zh-CN'))}；`:""}本页${a.origin==='live'?'查询完成':a.origin==='local-mcp'?'载入':'导入'}时间：${esc(new Date(a.importedAt).toLocaleString('zh-CN'))}。以上不是源数据更新时间。</p>`:''}
- <div class="row" style="margin-top:10px">${liveHost&&!demo(r)&&validCreator(r.creator)?`<button data-act="live" ${busy(r)?'disabled':''}>${busy(r)?'等待自动回填':a?'重新查询 Data Agent':'查询 Data Agent'}</button>`:''}${!liveHost?'<a href="http://127.0.0.1:56175/prototype">打开自动查询服务</a>':''}
- ${!r.sample&&role!=='member'&&!busy(r)?'<details><summary>手动导入</summary><button data-act="file-profile">导入画像文件</button><button data-act="import-profile">粘贴查询结果</button></details>':''}</div></article>`;
-}
-function promptText(r){return `请调用 Data Agent MCP（ask_data_agent）做一次新的只读 MyyShop 达人画像查询。站内达人 ID 是字符串 ${r.creator}，仅精确匹配该 ID，不用名称、TikTok 或邮箱回退，不引用历史聊天。\n本次分析要求：${r.need||'按已有画像口径'}。此项仅是分析偏好，不改变只读与查询主键。\n为便于导回原型，只返回单个合法 JSON 对象，字段 creatorId（原样保留字符串）、status（ok / not_found / multiple / not_bound / denied / error）、message（简短说明，选填）、profile（status 为 ok 时为对象，否则 null）。profile 字段：name、tiktokHandle、tiktokUrl、followers（人数整数）、avgViews28d（原值、近28天每条均播，不是总播放量）、trafficTier、commerceTier、verifiedCategories（有记录的带货类目字符串数组）、verifiedCategoriesUpdatedAt（带货类目字段独立更新时间，缺失填 null，不以其他时间代替）、aiCategories（单独查 AI 画像中的品类偏好、相关类目或推荐带货类目原始字段，返回品类名称数组，不得从人设推断）、aiTags（仅人设或风格，排除品类）、metricsUpdatedAt（原时间，不猜测时区）、tagsUpdatedAt。缺失值用 null，缺失类目用空数组。不查询联系方式、不修改业务数据。`;}
-function queryHelp(r){
- if(!canView(r)||role==='member')return;
- if(!validCreator(r.creator)){show('需要站内达人 ID','<p>请先把「站内达人 ID」改成 MyyShop 的实际数字 ID。演示 ID 不能查询。</p>');return;}
- show('通过 DHwork 发起新查询',`<p class="quiet">页面未直连 MCP。复制下方查询指令，发到当前已接入 Data Agent 的 DHwork 对话；拿到本次 JSON 后回到这里导入。不会使用旧聊天记录当作实时查询。</p><textarea readonly rows="7" aria-label="查询指令">${esc(promptText(r))}</textarea><div class="row"><button type="button" data-act="prompt">复制查询指令</button><button type="button" data-act="import-profile">已有本次结果，去导入</button></div>`);
-}
-function normalizeAnalysis(raw,creatorId){
- let t=raw.trim(); const fenced=t.match(/^```(?:json)?\s*\n([\s\S]+?)\n```$/i); if(fenced)t=fenced[1];
- let a;try{a=JSON.parse(t)}catch{throw Error('请粘贴完整的 JSON 对象（可带一个 JSON 代码块），不要粘贴对话说明。');}
- if(!a||typeof a!=='object'||Array.isArray(a)||!validCreator(a.creatorId)||a.creatorId!==creatorId)throw Error('结果的 creatorId 必须是字符串，并且与当前需求的站内达人 ID 完全一致。');
- if(!Object.hasOwn(profileStatuses,a.status))throw Error('无法识别查询状态（status）。');
- const text=v=>typeof v==='string'?v.trim().slice(0,300):'';
- const array=v=>Array.isArray(v)?[...new Set(v.map(text).filter(Boolean))].slice(0,20):[];
- const number=(v,k,integer=false)=>{if(v==null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||(integer&&!Number.isSafeInteger(v)))throw Error(`${k} 必须是非负数字，缺失请用 null。`);return v;};
- let profile=null;
- if(a.status==='ok'){
-  const p=a.profile;if(!p||typeof p!=='object'||Array.isArray(p))throw Error('匹配成功的结果缺少 profile 对象。');
-  if(!['name','tiktokHandle','tiktokUrl','followers','avgViews28d'].some(k=>p[k]!=null&&p[k]!==''))throw Error('profile 没有可核对的字段；缺失信息请用对应的查询状态。');
-  profile={name:text(p.name),tiktokHandle:text(p.tiktokHandle),tiktokUrl:safeUrl(text(p.tiktokUrl),true),followers:number(p.followers,'粉丝数',true),avgViews28d:number(p.avgViews28d,'近 28 天均播'),trafficTier:text(p.trafficTier),commerceTier:text(p.commerceTier),verifiedCategories:array(p.verifiedCategories),verifiedCategoriesUpdatedAt:text(p.verifiedCategoriesUpdatedAt),aiCategories:array(p.aiCategories),previousCategories:array(p.previousCategories),previousDate:text(p.previousDate),aiTags:array(p.aiTags),metricsUpdatedAt:text(p.metricsUpdatedAt),tagsUpdatedAt:text(p.tagsUpdatedAt)};
- }
- return {creatorId:a.creatorId,status:a.status,message:text(a.message),profile,importedAt:new Date().toISOString()};
-}
-async function loadLocalProfile(r){
- if(!canView(r)||role==='member'||pendingProfiles.has(r.id))return;
- const creatorId=r.creator;
- if(!validCreator(creatorId)){show('需要站内达人 ID','<p>请使用 MyyShop 实际数字 ID，演示 ID 无法载入。</p>');return;}
- if(location.origin!=='http://127.0.0.1:56175'){show('请使用本机预览网址','<p>一键载入仅在本机预览服务可用。也可手动导入 Data Agent 的查询结果。</p>');return;}
- const basis=JSON.stringify([r.creator,r.name,r.tk,r.need]), startingRole=role;
- pendingProfiles.add(r.id);render();
- try{
-  const resp=await fetch(`/api/profile/${encodeURIComponent(creatorId)}`,{cache:'no-store',signal:AbortSignal.timeout(6000)});
-  if(resp.status===404){toast('这个 ID 尚无本机实查快照，请在 DHwork 发起新查。');return;}
-  if(!resp.ok)throw Error('本机画像服务返回错误');
-  const snapshot=await resp.json();
-  if(!snapshot?.result||typeof snapshot.savedAt!=='string'||!Number.isFinite(Date.parse(snapshot.savedAt)))throw Error('无有效实查快照');
-  if(record(r.id)!==r||role!==startingRole||JSON.stringify([r.creator,r.name,r.tk,r.need])!==basis){toast('需求或身份已变化，未覆盖画像，请重新载入。');return;}
-  const a=normalizeAnalysis(JSON.stringify(snapshot.result),creatorId);
-  r.analysis={...a,origin:'local-mcp',snapshotSavedAt:snapshot.savedAt};
-  store('已载入本机 Data Agent 实查快照（非实时）。');
- }catch{toast('未能载入实查结果，原有画像未变。请确认本机预览服务或改用手动导入。');}
- finally{pendingProfiles.delete(r.id);render();}
-}
-function importAnalysis(r){
- if(!canView(r)||role==='member'||!validCreator(r.creator))return;
- show('导入本次 Data Agent 查询结果',`<p class="quiet">${esc(r.id)} · MyyShop 站内达人 ID ${esc(r.creator)}。只接受 ID 完全一致的结果；测试数据只保存在本机。</p><label>Data Agent 返回的 JSON<textarea name="result" rows="9" maxlength="20000" required placeholder="粘贴本次查询的 JSON"></textarea></label>`,f=>{
- if(!canView(r)||role==='member')return '当前身份不能导入。';
- try{r.analysis=normalizeAnalysis(val(f,'result'),r.creator);}catch(e){return e.message;}
- store('已在本机导入；未写入 MyyShop 或飞书。',r);render();
- },'校验并导入');
+</article>`;
 }
 const orderOwners=['苏景富','其他人员'];
 const orderURL=id=>'https://www.myyshop.com/admin/opportunities/'+encodeURIComponent(id);
 function orderForm(r){if(r.deletedAt||r.rejected||role!=='ad'||!canView(r))return;show('填写商单',`${r?.sample?'<p class="quiet">'+sampleMark(r)+'仅本页有效，不同步飞书</p>':''}<p class="quiet">关联至 ${esc(r.id)} · ${esc(r.name||'未填写达人名称')}</p><p class="flow"><strong>商单品类是否可调剂：</strong>${categoryLabel(r)}<br>网红跟进人员 · ${esc(r.followOwner||'未填写')}<br>预期商单价格 · ${wantedPrice(r)}</p><div class="inviteFields">${fld('商单 ID','id')}<label>是否已定向邀请网红 *<select name="inviteStatus" required><option value="" disabled selected>请选择定邀状态</option><option>已经定邀</option><option>未定邀</option></select></label></div><p class="quiet micro">商单链接将根据 ID 自动生成</p><label>商单跟进人 *<select name="orderOwner" required><option value="" disabled selected>请选择跟进人</option>${orderOwners.map(x=>`<option>${x}</option>`).join('')}</select></label><div class="two"><label>商单价格<input name="price" type="number" min="0.01" step="0.01" required></label><label>币种<select name="currency">${priceUnits.map(c=>`<option ${r.expectedPrice&&r.expectedCurrency===c?'selected':''}>${c}</option>`).join('')}</select></label></div><label>备注（选填）<textarea name="orderNote" rows="3" maxlength="500" placeholder="填写本笔商单的跟进说明"></textarea></label>`,f=>{if(role!=='ad'||r.rejected||record(r.id)!==r)return '当前需求不能填写商单，请重新核对。';const id=val(f,'id'), orderOwner=val(f,'orderOwner'),inviteStatus=val(f,'inviteStatus'),orderNote=val(f,'orderNote'), price=Number(val(f,'price')), currency=val(f,'currency');if(!/^[A-Za-z0-9_-]+$/.test(id))return '请填写商单 ID，无需粘贴链接。';if(!['已经定邀','未定邀'].includes(inviteStatus))return '请选择定邀状态。';if(!orderOwners.includes(orderOwner))return '请选择商单跟进人。';const url=orderURL(id);if(!Number.isFinite(price)||price<=0||!['USD','CNY','EUR','GBP'].includes(currency))return '请填写有效的商单价格和币种。';if((r.sample?fixtures:state.records).some(x=>x.creator.toLowerCase()===r.creator.toLowerCase()&&x.orders.some(o=>o.id.toLowerCase()===id.toLowerCase())))return '该达人已关联此商单 ID，请避免重复登记。';resetView();selected=r.id;r.orders.push({id,url,orderOwner,inviteStatus,orderNote,price:String(price),currency,offer:''});store('商单已保存，等待达人申请商单。',r);render();});}
-function loadProfileFile(r){
- if(!canView(r)||role==='member')return;
- if(!validCreator(r.creator))return toast('请先用数字站内 ID 发起真实需求。');
- const id=r.creator, f=document.createElement('input');f.type='file';f.accept='.json,application/json';
- f.onchange=async()=>{const file=f.files[0];if(!file)return;
- if(file.size>80000)return toast('请使用单条画像 JSON 文件。');
- try{const a=normalizeAnalysis(await file.text(),id);
- if(role==='member'||!canView(r)||r.creator!==id||selected!==r.id)return toast('需求或身份已变，请重新选择。');
- r.analysis=a;store('已按站内 ID 导入本机画像',r);render()}catch(e){toast(e.message)}};
- f.click();
-}
 function decisionForm(r,id){
  const o=r.orders.find(i=>i.id===id);if(role!=='ad'||!canView(r)||!o?.offer)return;
  show('登记广告主结果',`${r?.sample?'<p class="quiet">'+sampleMark(r)+'仅本页有效，不同步飞书</p>':''}<p>达人 ${esc(r.creator)} · 商单 ${esc(id)} · Offer ${esc(o.offer)}</p><p class="quiet">仅登记广告主已反馈的结果。“未通过”表示广告主未同意与该达人合作。尚未收到答复时，请保留待确认状态。</p><label>结果<select name="result" required><option value="">请选择</option><option value="yes">确认合作</option><option value="no">未通过</option><option value="wait">恢复为待广告主确认合作</option></select></label>${fld('备注（未通过时必填）','reason','text',o.reason||'',false)}`,f=>{
@@ -639,33 +417,10 @@ document.addEventListener('click',e=>{const target=e.target;if(!(target instance
   return
  }
  if(b.classList.contains('selectRow')){selected=b.closest('[data-select]').dataset.select;render();return}
- if(b.id==='trash'){choose(viewMode==='trash'?'all':'trash');return}if(b.dataset.trash){trashForm(record(b.dataset.trash));return}if(b.dataset.side){switchRole(b.dataset.side);return}if(b.dataset.group){choose(b.dataset.group);return}if(b.id==='new'){if(role==='creator')requestForm();return}if(b.id==='pinBtn'){pinMode=!pinMode;pinTargets();return}if(b.id==='notesBtn'){notes();return}if(b.hasAttribute('data-close')){$('dialog').close();return}if(b.dataset.select){selected=b.dataset.select;render();return}const r=record(selected);switch(b.dataset.act){case 'contact':if(r)contactForm(r,b.dataset.order);break;case 'undoReject':undoReject(r);break;case 'reject':if(r)rejectForm(r);break;case 'retry':if(canView(r))pushRecord(r,true);break;case 'live':if(canView(r))queryLive(r);break;case 'file-profile':loadProfileFile(r);break;case 'decision':decisionForm(r,b.dataset.order);break;case 'copyNotes':copy(notesText());break;case 'downloadNotes':downloadNotes();break;case 'edit':if(canEdit(r)&&!r.rejected)requestForm(r);break;case 'order':if(canView(r))orderForm(r);break;case 'offer':if(canView(r))offerForm(r,b.dataset.order);break;case 'prompt':if(canView(r)&&role!=='member'&&validCreator(r.creator))copy(promptText(r));break;case 'load-profile':loadLocalProfile(r);break;case 'query':queryHelp(r);break;case 'import-profile':if(canView(r)&&role!=='member'){if(validCreator(r.creator))importAnalysis(r);else queryHelp(r);}break;}});
+ if(b.id==='trash'){choose(viewMode==='trash'?'all':'trash');return}if(b.dataset.trash){trashForm(record(b.dataset.trash));return}if(b.dataset.side){switchRole(b.dataset.side);return}if(b.dataset.group){choose(b.dataset.group);return}if(b.id==='new'){if(role==='creator')requestForm();return}if(b.id==='pinBtn'){pinMode=!pinMode;pinTargets();return}if(b.id==='notesBtn'){notes();return}if(b.hasAttribute('data-close')){$('dialog').close();return}if(b.dataset.select){selected=b.dataset.select;render();return}const r=record(selected);switch(b.dataset.act){case 'contact':if(r)contactForm(r,b.dataset.order);break;case 'undoReject':undoReject(r);break;case 'reject':if(r)rejectForm(r);break;case 'decision':decisionForm(r,b.dataset.order);break;case 'copyNotes':copy(notesText());break;case 'downloadNotes':downloadNotes();break;case 'edit':if(canEdit(r)&&!r.rejected)requestForm(r);break;case 'order':if(canView(r))orderForm(r);break;case 'offer':if(canView(r))offerForm(r,b.dataset.order);break;}});
 document.addEventListener('keydown',e=>{if(!pinMode||!['Enter',' '].includes(e.key)||!(e.target instanceof Element)||e.target.closest('button,a,dialog'))return;const p=e.target.closest('[data-pin]');if(p){e.preventDefault();annotation(p);}});
 fixtures=buildExamples();
 
-if(liveHost){refreshOffers();setInterval(refreshOffers,60000);linkBusiness();setTimeout(syncAll,100);setInterval(()=>{for(const r of state.records)if(failed.has(r.syncKey))pushRecord(r)},90000);window.addEventListener('online',syncAll)}
 render();
-async function recoverRejected(r){
- const id=r.creator,job=r.lookup;
- try{
-  const resp=await fetch('/api/profile/'+id,{cache:'no-store'});
-  if(resp.ok){
-   const x=await resp.json(),a=normalizeAnalysis(JSON.stringify(x.result),id);
-   if(record(r.id)!==r||r.creator!==id||r.lookup!==job||!r.rejected||r.deletedAt)return;
-   if(a.status==='ok'&&Number.isFinite(Date.parse(x.savedAt))&&(!job?.start||Date.parse(x.savedAt)>=job.start)){
-    r.analysis={...a,origin:'local-mcp',snapshotSavedAt:x.savedAt};delete r.lookup;save();render();return
-   }
-  }
- }catch{}
- if(record(r.id)!==r||r.creator!==id||r.lookup!==job||!r.rejected||r.deletedAt)return;
- if(busy(r)&&job.key&&Date.now()-job.start<1800000)queryLive(r,true);
- else if(busy(r)){delete r.lookup;save();render()}
-}
-function resumeQueries(){if(liveHost)for(const r of state.records)if(!demo(r)&&!r.deletedAt&&validCreator(r.creator)){
- if(r.rejected){if(!r.analysis||busy(r))recoverRejected(r);continue}
- if(busy(r)||r.lookup?.key&&r.lookup.state==='error'&&Date.now()-r.lookup.start>1800000)queryLive(r,true);
- else if(!r.analysis&&(!r.lookup||!r.lookup.start||Date.now()-r.lookup.start>1800000))queryLive(r)
-}}
-window.addEventListener?.('storage',e=>{if(e.key===KEY&&e.newValue){const next=JSON.parse(e.newValue);if(next?.records){state=next;render();resumeQueries()}}});
-resumeQueries();
+window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){const next=JSON.parse(e.newValue);if(next?.records){state=next;render()}}});
 </script></body></html>
